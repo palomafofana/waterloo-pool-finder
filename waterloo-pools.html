@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitchener Pools & Splash Pads</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            margin: 0;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #667eea 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 32px;
+            font-weight: 700;
+        }
+        .header p {
+            margin: 0;
+            opacity: 0.95;
+            font-size: 16px;
+        }
+        
+        /* Map Container */
+        .map-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .map-container h2 {
+            margin: 0 0 15px 0;
+            font-size: 20px;
+            color: #333;
+            font-weight: 600;
+        }
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .map-legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            margin-top: 10px;
+        }
+        .map-legend h4 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid rgba(0,0,0,0.2);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .stat-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #667eea;
+            margin: 0;
+        }
+        .stat-label {
+            font-size: 13px;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .facilities-section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+        .facilities-section h2 {
+            margin: 0 0 20px 0;
+            font-size: 24px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        .filter-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .facilities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .facility-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .facility-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .facility-card.indoor {
+            border-left-color: #4285F4;
+        }
+        .facility-card.outdoor {
+            border-left-color: #34A853;
+        }
+        .facility-card.splash {
+            border-left-color: #FBBC04;
+        }
+        .facility-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+            margin: 0 0 10px 0;
+        }
+        .facility-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .facility-type.indoor {
+            background: #E3F2FD;
+            color: #1976D2;
+        }
+        .facility-type.outdoor {
+            background: #E8F5E9;
+            color: #388E3C;
+        }
+        .facility-type.splash {
+            background: #FFF9C4;
+            color: #F57F17;
+        }
+        .facility-address {
+            font-size: 14px;
+            color: #666;
+            margin: 8px 0;
+        }
+        .facility-status {
+            font-size: 13px;
+            color: #34A853;
+            font-weight: 600;
+            margin: 8px 0;
+        }
+        .facility-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .facility-link:hover {
+            background: #5568d3;
+        }
+        .hours-btn {
+            display: inline-block;
+            margin-top: 10px;
+            margin-left: 10px;
+            padding: 8px 16px;
+            background: #34A853;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .hours-btn:hover {
+            background: #2d8e47;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 20px;
+        }
+        .close:hover {
+            color: #000;
+        }
+        .modal h2 {
+            margin: 0 0 20px 0;
+            color: #333;
+            font-size: 24px;
+        }
+        .hours-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .hours-info h3 {
+            margin: 0 0 10px 0;
+            color: #667eea;
+            font-size: 16px;
+        }
+        .hours-info p {
+            margin: 5px 0;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: #667eea;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Kitchener Pools & Splash Pads</h1>
+            <p>Interactive map and directory of all swimming facilities in Kitchener, Ontario</p>
+        </div>
+        
+        <div id="loading" class="loading">Loading facility data...</div>
+        <div id="error" class="error" style="display: none;"></div>
+        <div id="content" style="display: none;">
+            <!-- Map Section -->
+            <div class="map-container">
+                <h2>Facility Locations</h2>
+                <div id="map"></div>
+                <div class="map-legend">
+                    <h4>Legend</h4>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4285F4;"></div>
+                        <span>Indoor Pool (Year-round)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #34A853;"></div>
+                        <span>Outdoor Pool (Seasonal)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #FBBC04;"></div>
+                        <span>Splash Pad (Summer)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Statistics Section -->
+            <div class="stats-grid" id="stats"></div>
+            
+            <!-- Facilities Section -->
+            <div class="facilities-section">
+                <h2>All Facilities</h2>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all">All Facilities</button>
+                    <button class="filter-btn" data-filter="INDOOR POOL">Indoor Pools</button>
+                    <button class="filter-btn" data-filter="OUTDOOR POOL">Outdoor Pools</button>
+                    <button class="filter-btn" data-filter="SPLASH PAD">Splash Pads</button>
+                </div>
+                <div class="facilities-grid" id="facilities"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal for Pool Hours -->
+    <div id="hoursModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalTitle">Pool Hours</h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Global variables
+        let map;
+        let allFacilities = [];
+        let markers = [];
+        
+        // Fetch data from API
+        async function fetchData() {
+            try {
+                const response = await fetch('https://services1.arcgis.com/qAo1OsXi67t7XgmS/arcgis/rest/services/Pools_and_Splash_Pads/FeatureServer/0/query?outFields=*&where=1%3D1&f=geojson');
+                if (!response.ok) throw new Error('Failed to fetch data');
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                throw error;
+            }
+        }
+        
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([43.4516, -80.4925], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+        }
+        
+        // Get marker color based on facility type
+        function getMarkerColor(category) {
+            switch(category) {
+                case 'INDOOR POOL': return '#4285F4';
+                case 'OUTDOOR POOL': return '#34A853';
+                case 'SPLASH PAD': return '#FBBC04';
+                default: return '#667eea';
+            }
+        }
+        
+        // Get facility type class
+        function getFacilityClass(category) {
+            switch(category) {
+                case 'INDOOR POOL': return 'indoor';
+                case 'OUTDOOR POOL': return 'outdoor';
+                case 'SPLASH PAD': return 'splash';
+                default: return '';
+            }
+        }
+        
+        // Get pool hours based on type
+        function getPoolHours(category) {
+            switch(category) {
+                case 'INDOOR POOL':
+                    return {
+                        title: 'Indoor Pool Hours',
+                        season: 'Year-round',
+                        hours: [
+                            'Monday - Friday: 6:00 AM - 9:00 PM',
+                            'Saturday - Sunday: 8:00 AM - 6:00 PM'
+                        ],
+                        note: 'Hours may vary during holidays. Please check the facility website for updates.'
+                    };
+                case 'OUTDOOR POOL':
+                    return {
+                        title: 'Outdoor Pool Hours',
+                        season: 'June - August',
+                        hours: [
+                            'Daily: 11:00 AM - 7:00 PM'
+                        ],
+                        note: 'Weather dependent. Pools may close during inclement weather or for maintenance.'
+                    };
+                case 'SPLASH PAD':
+                    return {
+                        title: 'Splash Pad Hours',
+                        season: 'May - September',
+                        hours: [
+                            'Daily: 9:00 AM - 8:00 PM'
+                        ],
+                        note: 'Splash pads operate automatically during posted hours. No lifeguard on duty.'
+                    };
+                default:
+                    return null;
+            }
+        }
+        
+        // Add markers to map
+        function addMarkers(features) {
+            // Clear existing markers
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            features.forEach(feature => {
+                const coords = feature.geometry.coordinates;
+                const props = feature.properties;
+                const color = getMarkerColor(props.CATEGORY);
+                
+                const marker = L.circleMarker([coords[1], coords[0]], {
+                    radius: 8,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+                
+                const popupContent = `
+                    <div style="min-width: 200px;">
+                        <h3 style="margin: 0 0 10px 0; color: #333; font-size: 16px;">${props.LANDMARK || 'Unknown'}</h3>
+                        <p style="margin: 5px 0; font-size: 13px;"><strong>Type:</strong> ${props.CATEGORY || 'N/A'}</p>
+                        <p style="margin: 5px 0; font-size: 13px;"><strong>Address:</strong> ${props.CIVIC_NO || ''} ${props.STREET || 'N/A'}</p>
+                        <p style="margin: 5px 0; font-size: 13px;"><strong>Status:</strong> ${props.STATUS || 'N/A'}</p>
+                        ${props.HYPERLINK ? `<a href="${props.HYPERLINK}" target="_blank" style="display: inline-block; margin-top: 8px; padding: 6px 12px; background: #667eea; color: white; text-decoration: none; border-radius: 4px; font-size: 12px;">View Details</a>` : ''}
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent);
+                markers.push(marker);
+            });
+        }
+        
+        // Render statistics
+        function renderStats(features) {
+            const total = features.length;
+            const indoor = features.filter(f => f.properties.CATEGORY === 'INDOOR POOL').length;
+            const outdoor = features.filter(f => f.properties.CATEGORY === 'OUTDOOR POOL').length;
+            const splash = features.filter(f => f.properties.CATEGORY === 'SPLASH PAD').length;
+            const cityOwned = features.filter(f => f.properties.OWNERSHIP === 'KITCHENER').length;
+            
+            const statsHTML = `
+                <div class="stat-card">
+                    <h3>Total Facilities</h3>
+                    <div class="stat-value">${total}</div>
+                    <div class="stat-label">Swimming facilities in Kitchener</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Indoor Pools</h3>
+                    <div class="stat-value" style="color: #4285F4;">${indoor}</div>
+                    <div class="stat-label">Year-round access</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Outdoor Pools</h3>
+                    <div class="stat-value" style="color: #34A853;">${outdoor}</div>
+                    <div class="stat-label">Seasonal (Summer)</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Splash Pads</h3>
+                    <div class="stat-value" style="color: #FBBC04;">${splash}</div>
+                    <div class="stat-label">Family-friendly water play</div>
+                </div>
+            `;
+            
+            document.getElementById('stats').innerHTML = statsHTML;
+        }
+        
+        // Render facilities
+        function renderFacilities(features) {
+            const facilitiesHTML = features.map(feature => {
+                const props = feature.properties;
+                const facilityClass = getFacilityClass(props.CATEGORY);
+                
+                return `
+                    <div class="facility-card ${facilityClass}" data-category="${props.CATEGORY}">
+                        <div class="facility-name">${props.LANDMARK || 'Unknown Facility'}</div>
+                        <span class="facility-type ${facilityClass}">${props.CATEGORY || 'N/A'}</span>
+                        <div class="facility-address">📍 ${props.CIVIC_NO || ''} ${props.STREET || 'Address not available'}</div>
+                        <div class="facility-status">✓ ${props.STATUS || 'Status unknown'}</div>
+                        ${props.HYPERLINK ? `<a href="${props.HYPERLINK}" target="_blank" class="facility-link">View Details</a>` : ''}
+                        <button class="hours-btn" onclick="showHours('${props.LANDMARK}', '${props.CATEGORY}')">View Hours</button>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('facilities').innerHTML = facilitiesHTML;
+        }
+        
+        // Show hours modal
+        function showHours(name, category) {
+            const hours = getPoolHours(category);
+            if (!hours) return;
+            
+            const modal = document.getElementById('hoursModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.textContent = name;
+            
+            const hoursHTML = `
+                <div class="hours-info">
+                    <h3>${hours.title}</h3>
+                    <p><strong>Season:</strong> ${hours.season}</p>
+                    ${hours.hours.map(h => `<p>${h}</p>`).join('')}
+                </div>
+                <p style="font-size: 13px; color: #666; margin-top: 15px;"><em>${hours.note}</em></p>
+            `;
+            
+            modalBody.innerHTML = hoursHTML;
+            modal.style.display = 'block';
+        }
+        
+        // Filter facilities
+        function filterFacilities(category) {
+            const cards = document.querySelectorAll('.facility-card');
+            cards.forEach(card => {
+                if (category === 'all' || card.dataset.category === category) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.filter === category) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Filter markers on map
+            const filteredFeatures = category === 'all' 
+                ? allFacilities 
+                : allFacilities.filter(f => f.properties.CATEGORY === category);
+            addMarkers(filteredFeatures);
+        }
+        
+        // Initialize everything
+        async function init() {
+            try {
+                const data = await fetchData();
+                allFacilities = data.features;
+                
+                // Hide loading, show content
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+                
+                // Initialize map and add markers
+                initMap();
+                addMarkers(allFacilities);
+                
+                // Render stats and facilities
+                renderStats(allFacilities);
+                renderFacilities(allFacilities);
+                
+                // Setup filter buttons
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        filterFacilities(btn.dataset.filter);
+                    });
+                });
+                
+                // Setup modal close
+                const modal = document.getElementById('hoursModal');
+                const closeBtn = document.querySelector('.close');
+                closeBtn.onclick = () => modal.style.display = 'none';
+                window.onclick = (event) => {
+                    if (event.target === modal) {
+                        modal.style.display = 'none';
+                    }
+                };
+                
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                const errorDiv = document.getElementById('error');
+                errorDiv.textContent = 'Error loading facility data: ' + error.message;
+                errorDiv.style.display = 'block';
+            }
+        }
+        
+        // Make showHours available globally
+        window.showHours = showHours;
+        
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
